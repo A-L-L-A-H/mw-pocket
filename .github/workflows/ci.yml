@@ -11,7 +11,25 @@ permissions:
   contents: read
 
 jobs:
-  typecheck-and-test:
+  commitlint:
+    name: commitlint
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install commitlint
+        run: npm install -g @commitlint/cli @commitlint/config-conventional
+      - name: Run commitlint
+        run: npx commitlint --from="origin/${{ github.base_ref }}" --to=HEAD --extends @commitlint/config-conventional
+
+  verify:
+    name: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +43,7 @@ jobs:
         run: bun test
 
   android-debug-apk:
-    needs: typecheck-and-test
+    needs: verify
     runs-on: ubuntu-latest
     env:
       GRADLE_OPTS: >-
