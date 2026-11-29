@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,7 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - name: Install bun
+        run: npm install -g bun
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Typecheck
@@ -40,12 +42,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
-        with:
-          api-level: 35
-          build-tools: 35.0.0
-          ndk: 26.1.10909125
-      - uses: oven-sh/setup-bun@v2
+      - name: Install bun
+        run: npm install -g bun
       - name: Cache Gradle
         uses: actions/cache@v4
         with:
