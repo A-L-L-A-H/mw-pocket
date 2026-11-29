@@ -70,7 +70,7 @@ jobs:
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug -Pandroid.kotlinVersion=1.9.25 --no-daemon --stacktrace --max-workers=2
+          ./gradlew assembleDebug -Pandroid.kotlinVersion=1.9.24 --no-daemon --stacktrace --max-workers=2
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
