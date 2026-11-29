@@ -2,9 +2,9 @@ name: MoonWitness Pocket CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -70,7 +70,7 @@ jobs:
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug --no-daemon --stacktrace --max-workers=2
+          ./gradlew assembleDebug -Pandroid.kotlinVersion=1.9.25 --no-daemon --stacktrace --max-workers=2
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
