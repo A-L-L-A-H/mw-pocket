@@ -2,19 +2,39 @@ name: MoonWitness Pocket CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  typecheck-and-test:
+  commitlint:
+    name: commitlint
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install commitlint
+        run: npm install -g @commitlint/cli @commitlint/config-conventional
+      - name: Run commitlint
+        run: npx commitlint --from="origin/${{ github.base_ref }}" --to=HEAD --extends @commitlint/config-conventional
+
+  verify:
+    name: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - name: Install bun
+        run: npm install -g bun
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Typecheck
@@ -23,7 +43,7 @@ jobs:
         run: bun test
 
   android-debug-apk:
-    needs: typecheck-and-test
+    needs: verify
     runs-on: ubuntu-latest
     env:
       GRADLE_OPTS: >-
@@ -40,12 +60,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
-        with:
-          api-level: 35
-          build-tools: 35.0.0
-          ndk: 26.1.10909125
-      - uses: oven-sh/setup-bun@v2
+      - name: Install bun
+        run: npm install -g bun
       - name: Cache Gradle
         uses: actions/cache@v4
         with:
@@ -60,6 +76,9 @@ jobs:
         run: |
           echo "ANDROID_HOME=${ANDROID_HOME}"
           test -d "${ANDROID_HOME}"
+          export PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${PATH}"
+          echo "${ANDROID_HOME}/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "${ANDROID_HOME}/platform-tools" >> "$GITHUB_PATH"
           sdkmanager --version
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -69,7 +88,7 @@ jobs:
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug --no-daemon --stacktrace --max-workers=2
+          ./gradlew assembleDebug -Pandroid.kotlinVersion=1.9.24 --no-daemon --stacktrace --max-workers=2
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
